@@ -1,0 +1,44 @@
+# 複製成 config.toml 後修改。config.toml 已被 .gitignore 排除。
+
+[server]
+host = "127.0.0.1"          # 要讓區網其他裝置使用時改成 "0.0.0.0"（連線沒有加密，請只在可信任的網路使用）
+port = 8080
+# token = "自訂密碼"         # 不填則自動產生並存到 .token
+workers = 2                 # 同時處理的任務數
+max_playlist_items = 200    # 單一播放列表最多下載幾部
+# work_dir = "/var/tmp/ytp" # 下載暫存位置，預設為專案下的 tmp/，需容得下完整影片
+
+[ytdlp]
+auto_update_hours = 24      # 每隔幾小時自動檢測並更新，0 = 停用
+# extra_args = ["--cookies-from-browser", "firefox"]
+
+[rclone]
+binary = "rclone"
+# config = "/home/me/.config/rclone/rclone.conf"
+
+# 上傳目的地。[destinations.<id>]，id 會出現在 API 與選單中。
+#   remote       rclone 路徑："remote名稱:路徑"，或本機/已掛載的絕對路徑。
+#                client 只能存取這個路徑之下的內容。
+#   default_root client 未指定根目錄時的預設值
+
+[destinations.gdrive]
+label = "Google Drive"
+remote = "gdrive:"
+default_root = "YTPipeline"
+
+# [destinations.onedrive]
+# label = "OneDrive"
+# remote = "onedrive:"
+# default_root = "YTPipeline"
+
+# [destinations.ssh]
+# label = "SSH 伺服器"
+# remote = "myssh:/home/me/media"
+
+# [destinations.nas]          # SMB / WebDAV 的 rclone remote
+# label = "NAS"
+# remote = "nas:share/media"
+
+# [destinations.mounted]      # 已掛載到本機的 NAS
+# label = "NAS（已掛載）"
+# remote = "/mnt/nas/media"
