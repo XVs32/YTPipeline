@@ -18,7 +18,8 @@ class Storage:
         try:
             return self._config.destinations[dest_id]
         except KeyError:
-            raise NotFound(f"沒有這個上傳目的地：{dest_id}") from None
+            raise NotFound(
+                f"No such destination: {dest_id}", "destination_missing", id=dest_id) from None
 
     def list_folders(self, dest_id: str, path: str = "") -> list[str]:
         entries = self._list(dest_id, path, "--dirs-only")
@@ -55,8 +56,8 @@ class Storage:
             cmd += ["--config", self._config.rclone_config]
         code, out, err = run([*cmd, *args], timeout=timeout, token=token)
         if code == _DIR_NOT_FOUND:
-            raise NotFound("目的地資料夾不存在")
+            raise NotFound("The destination folder does not exist", "folder_missing")
         if code:
             lines = err.strip().splitlines()
-            raise PipelineError(f"rclone：{lines[-1] if lines else f'結束代碼 {code}'}")
+            raise PipelineError(f"rclone: {lines[-1] if lines else f'exit code {code}'}")
         return out

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,69 +9,77 @@
 </head>
 <body>
 <main>
+  <div id="language-bar">
+    <select id="language" aria-label="Language">
+      <option value="en">English</option>
+      <option value="ja">日本語</option>
+      <option value="zh-Hant">繁體中文</option>
+    </select>
+  </div>
+
   <form id="login" hidden>
     <h1>YTPipeline</h1>
     <label for="token">API token</label>
     <input id="token" type="password" autocomplete="current-password" required>
-    <p class="hint">server 啟動時會顯示在終端機，只需輸入一次。</p>
-    <button class="primary">連線</button>
+    <p class="hint" data-i18n="token_hint">Shown in the terminal when the server starts. You only need to enter it once.</p>
+    <button class="primary" data-i18n="connect">Connect</button>
     <p class="error" id="login-error" role="alert"></p>
   </form>
 
   <form id="download" hidden>
-    <label for="url">YouTube 網址</label>
+    <label for="url" data-i18n="url">YouTube URL</label>
     <input id="url" type="url" required placeholder="https://www.youtube.com/watch?v=…">
 
     <fieldset id="mode" hidden>
-      <legend>下載範圍</legend>
-      <label><input type="radio" name="mode" value="video" checked> 只有這部影片</label>
-      <label><input type="radio" name="mode" value="playlist"> 整個播放列表</label>
+      <legend data-i18n="scope">Download</legend>
+      <label><input type="radio" name="mode" value="video" checked> <span data-i18n="scope_video">This video only</span></label>
+      <label><input type="radio" name="mode" value="playlist"> <span data-i18n="scope_playlist">Whole playlist</span></label>
     </fieldset>
 
-    <label for="format">格式</label>
+    <label for="format" data-i18n="format">Format</label>
     <select id="format"></select>
 
-    <label for="destination">上傳目的地</label>
+    <label for="destination" data-i18n="destination">Upload to</label>
     <select id="destination"></select>
 
-    <label for="root">根目錄</label>
-    <input id="root" list="root-list" autocomplete="off" placeholder="（目的地最上層）">
+    <label for="root" data-i18n="root">Root folder</label>
+    <input id="root" list="root-list" autocomplete="off" data-i18n-placeholder="root_placeholder">
     <datalist id="root-list"></datalist>
 
-    <label for="folder">資料夾</label>
+    <label for="folder" data-i18n="folder">Folder</label>
     <div class="row">
-      <input id="folder" list="folder-list" autocomplete="off" placeholder="（直接放在根目錄）">
+      <input id="folder" list="folder-list" autocomplete="off" data-i18n-placeholder="folder_placeholder">
       <datalist id="folder-list"></datalist>
-      <button type="button" id="create-folder">建立資料夾</button>
+      <button type="button" id="create-folder" data-i18n="create_folder">Create folder</button>
     </div>
     <p class="hint" id="folder-status" role="status"></p>
 
     <div id="single-name">
-      <label for="filename">檔名</label>
-      <input id="filename" autocomplete="off" placeholder="YouTube 影片名稱">
+      <label for="filename" data-i18n="filename">File name</label>
+      <input id="filename" autocomplete="off" data-i18n-placeholder="filename_placeholder">
       <p class="hint" id="filename-preview"></p>
     </div>
     <details id="playlist-names" hidden>
-      <summary>修改個別檔名</summary>
+      <summary data-i18n="playlist_names">Edit individual file names</summary>
       <div id="playlist-items"></div>
     </details>
     <p class="hint" id="info-status" role="status"></p>
 
-    <label class="check"><input id="normalize" type="checkbox" checked> 正規化檔名（取代檔案系統不允許的字元）</label>
+    <label class="check"><input id="normalize" type="checkbox" checked> <span data-i18n="normalize">Normalize file name (replace characters that file systems do not allow)</span></label>
 
-    <button class="primary" id="submit">下載並上傳</button>
+    <button class="primary" id="submit" data-i18n="submit">Download and upload</button>
     <p class="error" id="submit-error" role="alert"></p>
   </form>
 
   <section id="jobs-section" hidden>
-    <h2>任務</h2>
+    <h2 data-i18n="jobs">Jobs</h2>
     <ul id="jobs"></ul>
   </section>
 
   <footer id="footer" hidden>
     <span id="ytdlp-status" role="status"></span>
-    <button type="button" id="ytdlp-check">檢查 yt-dlp 更新</button>
-    <button type="button" id="ytdlp-update" hidden>立即更新</button>
+    <button type="button" id="ytdlp-check" data-i18n="ytdlp_check">Check for yt-dlp updates</button>
+    <button type="button" id="ytdlp-update" data-i18n="ytdlp_update" hidden>Update now</button>
   </footer>
 </main>
 </body>

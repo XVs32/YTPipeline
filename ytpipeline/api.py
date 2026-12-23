@@ -39,17 +39,17 @@ def authenticate():
     scheme, _, token = request.headers.get("Authorization", "").partition(" ")
     expected = current_app.config["YTP"].token
     if scheme != "Bearer" or not hmac.compare_digest(token.encode(), expected.encode()):
-        return jsonify(error="API token 錯誤"), 401
+        return jsonify(error="Invalid API token", error_code="bad_token", error_params={}), 401
 
 
 @api.errorhandler(PipelineError)
 def pipeline_error(e):
-    return jsonify(error=str(e)), e.status
+    return jsonify(e.to_dict()), e.status
 
 
 @api.errorhandler(HTTPException)
 def http_error(e):
-    return jsonify(error=e.description), e.code
+    return jsonify(error=e.description, error_code=None, error_params={}), e.code
 
 
 class Body:
@@ -58,20 +58,20 @@ class Body:
     def __init__(self):
         self._data = request.get_json()
         if not isinstance(self._data, dict):
-            raise BadRequest("request body 必須是 JSON object")
+            raise BadRequest("The request body must be a JSON object")
 
     def get(self, key, kind, default=None):
         value = self._data.get(key)
         if value is None:
             return default
         if not isinstance(value, kind):
-            raise BadRequest(f"{key} 型別錯誤，應為 {kind.__name__}")
+            raise BadRequest(f"{key} must be of type {kind.__name__}")
         return value
 
     def require(self, key, kind):
         value = self.get(key, kind)
         if value is None or value == "":
-            raise BadRequest(f"缺少 {key}")
+            raise BadRequest(f"{key} is required")
         return value
 
 
@@ -140,13 +140,13 @@ def create_job():
     url, is_playlist = parse_url(body.require("url", str)).resolve(body.get("mode", str, "auto"))
     fmt = body.require("format", str)
     if fmt not in FORMATS:
-        raise BadRequest(f"format 必須是 {', '.join(FORMATS)} 其中之一")
+        raise BadRequest(f"format must be one of {', '.join(FORMATS)}")
     dest = _ext("storage").destination(body.require("destination", str))
     filenames = body.get("filenames", dict, {})
     if not all(isinstance(v, str) for v in filenames.values()):
-        raise BadRequest("filenames 必須是 {影片 ID: 檔名}")
+        raise BadRequest("filenames must be {video ID: file name}")
     if is_playlist and body.get("filename", str):
-        raise BadRequest("播放列表請用 filenames 逐一指定檔名")
+        raise BadRequest("Use filenames to name the videos of a playlist")
 
     job = _ext("jobs").submit(Job(
         url=url,

@@ -56,7 +56,7 @@ def clean_folder(path: str) -> str:
     parts = [p for p in parts if p]
     for part in parts:
         if part in (".", "..") or re.search(r"[\x00-\x1f]", part):
-            raise BadRequest(f"資料夾路徑不合法：{path!r}")
+            raise BadRequest(f"Invalid folder path: {path!r}", "bad_folder", path=path)
     return "/".join(parts)
 
 

@@ -20,15 +20,15 @@ class Target:
     def resolve(self, mode: str) -> tuple[str, bool]:
         """Return (url, is_playlist). mode is auto, video or playlist."""
         if mode not in ("auto", "video", "playlist"):
-            raise BadRequest("mode 必須是 auto、video 或 playlist")
+            raise BadRequest("mode must be auto, video or playlist")
         if mode == "auto":
             mode = "video" if self.video_id else "playlist"
         if mode == "video":
             if not self.video_id:
-                raise BadRequest("網址中沒有影片 ID")
+                raise BadRequest("The URL has no video ID", "url_no_video")
             return f"https://www.youtube.com/watch?v={self.video_id}", False
         if not self.playlist_id:
-            raise BadRequest("網址中沒有播放列表 ID")
+            raise BadRequest("The URL has no playlist ID", "url_no_playlist")
         if self.playlist_id.startswith("RD") and self.video_id:
             # Mixes only exist relative to a video.
             return (f"https://www.youtube.com/watch?v={self.video_id}"
@@ -41,9 +41,9 @@ def parse_url(url: str) -> Target:
         parts = urlsplit(url.strip())
         host = (parts.hostname or "").lower()
     except ValueError:
-        raise BadRequest("網址格式錯誤") from None
+        raise BadRequest("Malformed URL", "url_malformed") from None
     if parts.scheme not in ("http", "https"):
-        raise BadRequest("網址必須以 http(s):// 開頭")
+        raise BadRequest("The URL must start with http(s)://", "url_scheme")
 
     query = parse_qs(parts.query)
     segments = [s for s in parts.path.split("/") if s]
@@ -55,7 +55,7 @@ def parse_url(url: str) -> Target:
         else:
             video = query.get("v", [""])[0]
     else:
-        raise BadRequest("只接受 YouTube 網址")
+        raise BadRequest("Only YouTube URLs are accepted", "url_not_youtube")
 
     playlist = query.get("list", [""])[0]
     target = Target(
@@ -63,5 +63,5 @@ def parse_url(url: str) -> Target:
         playlist if _LIST_ID.fullmatch(playlist) else None,
     )
     if not target.video_id and not target.playlist_id:
-        raise BadRequest("網址中找不到影片或播放列表")
+        raise BadRequest("No video or playlist found in the URL", "url_empty")
     return target

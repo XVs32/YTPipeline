@@ -11,7 +11,7 @@ def main():
     try:
         config = load_config()
     except ConfigError as e:
-        sys.exit(f"設定錯誤：{e}")
+        sys.exit(f"Configuration error: {e}")
 
     app = create_app(config)
     # SIGTERM (systemd, docker stop) must also reach the cleanup below.
