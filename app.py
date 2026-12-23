@@ -1,73 +1,28 @@
-from dataclasses import fields
-from flask import Flask, request
-from googleDrive.googleDriveCore import googleDriveCore 
+import signal
+import sys
+
 from waitress import serve
 
-from user.user import userCore
+from ytpipeline import create_app
+from ytpipeline.config import ConfigError, load_config
 
-from ytDlp.ytDlp import ytDlpCore
 
-app=Flask(__name__)
-
-app=Flask(__name__)
-
-downloader = ytDlpCore()
-service=googleDriveCore()
-service.build()
-
-@app.route('/request', methods=['POST'])
 def main():
-    
-    #print request body
-    user = request.form.get('user')
-    print(user)
-    email = request.form.get('email')
-    print(email)
-    url = request.form.get('url')
-    print(url)
-    
-    user = userCore(email)
-    email = user.getAuthorizedEmail(email)
-    
-    rootFolderId = service.findRootFolderByEmail(email)
-    print(rootFolderId)
-    
-    parentFolderId = service.createFolder(rootFolderId, "testFolder")
-    
-    filePath = downloader.download(url, "aac")
-    fileName = filePath.split("/")[-1]
-    
-    service.uploadFile(parentFolderId, filePath, fileName)
-    
-    return "success"
+    try:
+        config = load_config()
+    except ConfigError as e:
+        sys.exit(f"設定錯誤：{e}")
 
-@app.route('/userList', methods=['GET'])
-def createFolder():
-    pass
+    app = create_app(config)
+    # SIGTERM (systemd, docker stop) must also reach the cleanup below.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    print(f"YTPipeline: http://{config.host}:{config.port}/")
+    print(f"API token: {config.token}", flush=True)
+    try:
+        serve(app, host=config.host, port=config.port, threads=8)
+    finally:
+        app.extensions["jobs"].shutdown()
 
 
-@app.get('/files-with-id/<file_id>/')
-def get_files_with_id(file_id):
-    pass
-
-@app.get('/files-in-folder/<folder_id>/')
-def get_files_in_folder(folder_id):
-    pass
-
-@app.get('/files-with-type')
-def get_files_with_type():
-    pass
-
-
-@app.get('/files-with-limit-offset')
-def get_files_with_limit_offset():
-    pass
-
-
-@app.get('/files-with-limit-offset-order')
-def get_files_with_limit_offset_order():
-    pass
-
-if __name__=="__main__":  
-    # app.run(debug=True, host="0.0.0.0", port=8080)
-    serve(app, host="0.0.0.0", port=8080)
+if __name__ == "__main__":
+    main()
