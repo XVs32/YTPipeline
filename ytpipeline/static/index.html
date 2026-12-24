@@ -39,6 +39,16 @@
     <label for="format" data-i18n="format">Format</label>
     <select id="format"></select>
 
+    <fieldset id="clip">
+      <div class="row">
+        <label><span data-i18n="start">Start time</span>
+          <input id="start" autocomplete="off" placeholder="0:00"></label>
+        <label><span data-i18n="end">End time</span>
+          <input id="end" autocomplete="off" data-i18n-placeholder="end_placeholder"></label>
+      </div>
+      <p class="hint" data-i18n="clip_hint">Only this part of the video is kept, for example 1:05 to 2:30.5. Leave empty to keep everything.</p>
+    </fieldset>
+
     <fieldset id="tweak">
       <div class="row">
         <label><span data-i18n="transpose">Transpose (semitones)</span>

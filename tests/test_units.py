@@ -1,6 +1,6 @@
 import pytest
 
-from ytpipeline.audio import Tweak
+from ytpipeline.edits import Clip, Tweak, parse_time
 from ytpipeline.errors import BadRequest
 from ytpipeline.names import clean_folder, join_folder, make_stem, normalize_stem, unique_filename
 from ytpipeline.urls import parse_url
@@ -94,3 +94,29 @@ def test_tweak_suffix_survives_a_long_name():
 def test_tweak_limits(values):
     with pytest.raises(BadRequest):
         Tweak(**values)
+
+
+@pytest.mark.parametrize("value,seconds", [
+    ("1:23", 83), ("1:02:03.5", 3723.5), ("83", 83), (83.25, 83.25), ("90:00", 5400), (0, 0),
+    (" 1：05 ", 65), ("", None), (None, None),
+])
+def test_times(value, seconds):
+    assert parse_time(value) == seconds
+
+
+@pytest.mark.parametrize("value", [
+    "abc", "-1", -1, "1:2:3:4", "1:", "1:-2", True, float("nan"), float("inf"), 10**400, "9" * 400,
+])
+def test_rejected_times(value):
+    with pytest.raises(BadRequest) as e:
+        parse_time(value)
+    assert e.value.code == "bad_time"
+
+
+def test_clip():
+    assert not Clip() and Clip().suffix == "" and Clip().input_args == []
+    assert Clip(65, 150.5).suffix == " [1m5s-2m30.5s]"
+    assert Clip(3600).suffix == " [1h0m0s-end]" and Clip(0, 5).suffix == " [0s-5s]"
+    for start, end in ((5, 5), (5, 4), (0, 0)):
+        with pytest.raises(BadRequest):
+            Clip(start, end)

@@ -31,8 +31,9 @@ VIDEO_FORMATS = {
              "--merge-output-format", "webm/mkv", "--recode-video", "webm"],
 }
 FORMATS = (*AUDIO_FORMATS, *VIDEO_FORMATS)
-# Internal, not offered to clients: the audio as YouTube has it, for audio.convert().
-ORIGINAL_AUDIO = "original"
+# Internal, not offered to clients: the streams as YouTube has them, for edits.convert().
+ORIGINAL_AUDIO = "original-audio"
+ORIGINAL_VIDEO = "original-video"
 
 
 def format_args(fmt: str) -> list[str]:
@@ -40,6 +41,8 @@ def format_args(fmt: str) -> list[str]:
         return VIDEO_FORMATS[fmt]
     if fmt == ORIGINAL_AUDIO:
         return ["-f", "ba/b"]
+    if fmt == ORIGINAL_VIDEO:
+        return ["--merge-output-format", "mkv"]
     # yt-dlp cannot write raw .aac: it always wraps AAC in .m4a. See _to_adts.
     codec = "m4a" if fmt == "aac" else fmt
     return ["-f", "ba[ext=m4a]/ba/b" if codec == "m4a" else "ba/b",

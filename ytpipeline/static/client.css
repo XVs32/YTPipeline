@@ -9,7 +9,7 @@ label, legend { display: block; margin-top: 12px; font-weight: 600; }
 fieldset { border: 0; padding: 0; margin: 0; }
 fieldset label, .check { font-weight: 400; }
 fieldset label { display: inline-block; margin: 4px 16px 0 0; }
-#tweak label { flex: 1; display: flex; flex-direction: column; justify-content: space-between; margin: 12px 0 0; font-weight: 600; }
+#clip label, #tweak label { flex: 1; display: flex; flex-direction: column; justify-content: space-between; margin: 12px 0 0; font-weight: 600; }
 input:not([type=checkbox], [type=radio]), select { width: 100%; min-width: 0; padding: 8px; font: inherit;
   border: 1px solid var(--line); border-radius: 6px; }
 button { padding: 8px 12px; font: inherit; border: 1px solid var(--line); border-radius: 6px;
