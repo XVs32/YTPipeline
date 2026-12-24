@@ -23,7 +23,7 @@ def test_translations_have_the_same_keys_and_placeholders():
 def test_every_key_used_by_the_page_exists():
     html = (STATIC / "index.html").read_text("utf-8")
     js = (STATIC / "client.js").read_text("utf-8")
-    used = set(re.findall(r'data-i18n(?:-placeholder)?="(\w+)"', html))
+    used = set(re.findall(r'data-i18n(?:-placeholder|-title)?="(\w+)"', html))
     used |= set(re.findall(r"\bt\('(\w+)'", js))
     for args in re.findall(r"setText\((.*)\);", js):
         used |= set(re.findall(r"'([a-z]+(?:_[a-z]+)*)'(?=,|$| :)", args))

@@ -15,6 +15,7 @@ The [README](../README.md) covers the quick setup and everyday use. This guide h
 The window remembers your format, destination and folders. You can also open it without the extension: go to the
 server's address (normally <http://127.0.0.1:8080>) and paste a YouTube link. The menu at the top right changes the
 language: English, Japanese or Traditional Chinese.
+Hold the mouse over a time, pitch or speed field to see what it accepts.
 
 ### Format
 

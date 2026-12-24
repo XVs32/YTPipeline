@@ -84,6 +84,9 @@ async function setLanguage(language) {
     for (const el of document.querySelectorAll('[data-i18n-placeholder]')) {
         el.placeholder = t(el.dataset.i18nPlaceholder);
     }
+    for (const el of document.querySelectorAll('[data-i18n-title]')) {
+        el.title = t(el.dataset.i18nTitle);
+    }
     for (const el of document.querySelectorAll('[data-i18n-label]')) {
         el.label = t(el.dataset.i18nLabel);
     }
