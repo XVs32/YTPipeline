@@ -6,14 +6,15 @@ import tempfile
 import threading
 import time
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from .audio import Tweak, convert
 from .errors import Cancelled, NotFound, PipelineError
 from .names import make_stem, unique_filename
 from .process import CancelToken
 from .storage import Storage
-from .ytdlp import YtDlp
+from .ytdlp import ORIGINAL_AUDIO, YtDlp
 
 log = logging.getLogger(__name__)
 
@@ -31,7 +32,7 @@ class HasError:
 class Item(HasError):
     id: str
     title: str
-    status: str = "queued"  # queued, downloading, uploading, done, failed, cancelled
+    status: str = "queued"  # queued, downloading, converting, uploading, done, failed, cancelled
     progress: str = ""
     filename: str | None = None
     error: str | None = None
@@ -47,6 +48,7 @@ class Job(HasError):
     destination: str
     folder: str
     normalize: bool = True
+    tweak: Tweak = Tweak()                                    # audio formats only
     filename: str | None = None                               # single video
     filenames: dict[str, str] = field(default_factory=dict)   # playlist: video id -> name
     id: str = field(default_factory=lambda: uuid.uuid4().hex)
@@ -60,7 +62,8 @@ class Job(HasError):
     token: CancelToken = field(default_factory=CancelToken, repr=False)
 
     def to_dict(self) -> dict:
-        data = {k: v for k, v in vars(self).items() if k not in ("token", "items")}
+        data = {k: v for k, v in vars(self).items() if k not in ("token", "items", "tweak")}
+        data.update(asdict(self.tweak))
         data["items"] = [dict(vars(i)) for i in self.items]
         return data
 
@@ -156,11 +159,14 @@ class JobManager:
         with tempfile.TemporaryDirectory(prefix="job-", dir=self._work_dir) as tmp:
             item.status = "downloading"
             path, title = self._ytdlp.download(
-                item.id, job.format, tmp, job.token,
+                item.id, ORIGINAL_AUDIO if job.tweak else job.format, tmp, job.token,
                 lambda p: setattr(item, "progress", p))
             item.title = title
+            if job.tweak:
+                item.status = "converting"
+                path = convert(path, job.format, job.tweak, job.token)
             wanted = job.filenames.get(item.id) if job.is_playlist else job.filename
-            stem = make_stem(wanted or title, job.normalize)
+            stem = make_stem(wanted or title, job.normalize, job.tweak.suffix)
             item.filename = unique_filename(stem, path.suffix[1:], item.id, taken)
             item.status = "uploading"
             self._storage.upload(str(path), job.destination, job.folder, item.filename, job.token)

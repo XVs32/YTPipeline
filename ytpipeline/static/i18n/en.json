@@ -9,6 +9,10 @@
   "format": "Format",
   "audio": "Audio",
   "video": "Video",
+  "transpose": "Transpose (semitones)",
+  "pitch": "Fine pitch (cents)",
+  "speed": "Speed (×)",
+  "tweak_hint": "Transpose and pitch do not change the speed, and speed does not change the pitch.",
   "destination": "Upload to",
   "root": "Root folder",
   "root_placeholder": "(top level of the destination)",
@@ -37,6 +41,7 @@
   "status.queued": "Queued",
   "status.running": "Processing",
   "status.downloading": "Downloading",
+  "status.converting": "Adjusting audio",
   "status.uploading": "Uploading",
   "status.done": "Done",
   "status.partial": "Partly done",
@@ -69,5 +74,6 @@
   "error.update_failed": "Update failed: {detail}",
   "error.ytdlp_broken": "yt-dlp does not run: {detail}",
   "error.version_check_failed": "Could not look up the latest yt-dlp version: {detail}",
-  "error.no_output": "yt-dlp did not produce a file"
+  "error.no_output": "yt-dlp did not produce a file",
+  "error.rubberband_missing": "This ffmpeg was built without the rubberband filter"
 }

@@ -1,5 +1,6 @@
 import pytest
 
+from ytpipeline.audio import Tweak
 from ytpipeline.errors import BadRequest
 from ytpipeline.names import clean_folder, join_folder, make_stem, normalize_stem, unique_filename
 from ytpipeline.urls import parse_url
@@ -71,3 +72,25 @@ def test_rejected_urls(url):
 def test_version_comparison_ignores_zero_padding():
     assert _version_key("2026.02.04") == _version_key("2026.2.4")
     assert _version_key("2026.10.1") > _version_key("2026.9.30")
+
+
+def test_tweak_suffix():
+    assert not Tweak() and Tweak().suffix == "" and not Tweak(speed=1.001)
+    assert Tweak(2, -15, 1.25).suffix == " [+2st -15ct 1.25x]"
+    assert Tweak(-3).suffix == " [-3st]"
+
+
+def test_tweak_suffix_survives_a_long_name():
+    suffix = Tweak(-12, -100, 1.25).suffix
+    stem = make_stem("漢" * 300, True, suffix)
+    assert stem.endswith("漢" + suffix)
+    assert len(f"{stem} [{V}].opus".encode()) <= 255
+
+
+@pytest.mark.parametrize("values", [
+    {"transpose": 13}, {"transpose": -13}, {"pitch": 101}, {"speed": 0.4}, {"speed": 2.1},
+    {"speed": float("nan")},
+])
+def test_tweak_limits(values):
+    with pytest.raises(BadRequest):
+        Tweak(**values)

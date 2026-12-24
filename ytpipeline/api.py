@@ -3,6 +3,7 @@ import hmac
 from flask import Blueprint, current_app, jsonify, request
 from werkzeug.exceptions import HTTPException
 
+from .audio import Tweak
 from .errors import BadRequest, PipelineError
 from .jobs import Job
 from .names import clean_folder, join_folder, make_stem
@@ -68,6 +69,19 @@ class Body:
             raise BadRequest(f"{key} must be of type {kind.__name__}")
         return value
 
+    def number(self, key, kind, default):
+        """Like get(), but takes whole numbers for a float and no booleans."""
+        value = self._data.get(key)
+        if value is None:
+            return default
+        if isinstance(value, bool) or not isinstance(value, (int, kind)):
+            raise BadRequest(f"{key} must be of type {kind.__name__}")
+        return value
+
+    def tweak(self):
+        return Tweak(self.number("transpose", int, 0), self.number("pitch", int, 0),
+                     self.number("speed", float, 1.0))
+
     def require(self, key, kind):
         value = self.get(key, kind)
         if value is None or value == "":
@@ -131,7 +145,8 @@ def info():
 @api.post("/filename")
 def preview_filename():
     body = Body()
-    return {"filename": make_stem(body.require("name", str), body.get("normalize", bool, True))}
+    return {"filename": make_stem(body.require("name", str), body.get("normalize", bool, True),
+                                  body.tweak().suffix)}
 
 
 @api.post("/jobs")
@@ -141,6 +156,9 @@ def create_job():
     fmt = body.require("format", str)
     if fmt not in FORMATS:
         raise BadRequest(f"format must be one of {', '.join(FORMATS)}")
+    tweak = body.tweak()
+    if tweak and fmt not in AUDIO_FORMATS:
+        raise BadRequest("transpose, pitch and speed only work with audio formats")
     dest = _ext("storage").destination(body.require("destination", str))
     filenames = body.get("filenames", dict, {})
     if not all(isinstance(v, str) for v in filenames.values()):
@@ -155,6 +173,7 @@ def create_job():
         destination=dest.id,
         folder=join_folder(body.get("root", str, dest.default_root), body.get("folder", str, "")),
         normalize=body.get("normalize", bool, True),
+        tweak=tweak,
         filename=body.get("filename", str),
         filenames=filenames,
     ))

@@ -120,6 +120,7 @@ async function start() {
     video.append(...formats.video.map((f) => option(f)));
     $('format').replaceChildren(audio, video);
     if ([...formats.audio, ...formats.video].includes(store.get('format'))) $('format').value = store.get('format');
+    formatChanged();
 
     $('destination').replaceChildren(...destinations.map((d) => option(d.id, d.label)));
     if (destinations.some((d) => d.id === store.get('destination'))) $('destination').value = store.get('destination');
@@ -191,6 +192,20 @@ async function loadInfo() {
     }
 }
 
+// Empty for video formats, which cannot be changed.
+function tweak() {
+    if ($('tweak').disabled) return {};
+    const number = (id, neutral) => ($(id).value === '' ? neutral : Number($(id).value));
+    return { transpose: number('transpose', 0), pitch: number('pitch', 0), speed: number('speed', 1) };
+}
+
+function formatChanged() {
+    const audio = $('format').selectedOptions[0]?.parentElement.dataset.i18nLabel === 'audio';
+    $('tweak').hidden = !audio;
+    $('tweak').disabled = !audio;   // or a hidden invalid number would block the form
+    updatePreview();
+}
+
 let previewRequest = 0;
 async function updatePreview() {
     const request = ++previewRequest;
@@ -198,7 +213,7 @@ async function updatePreview() {
     let actual = null;
     if (name) {
         try {
-            const { filename } = await api('/filename', { method: 'POST', body: { name, normalize: $('normalize').checked } });
+            const { filename } = await api('/filename', { method: 'POST', body: { name, normalize: $('normalize').checked, ...tweak() } });
             if (filename !== name) actual = filename;
         } catch { /* the preview is optional */ }
     }
@@ -256,6 +271,7 @@ async function submitJob(event) {
     const body = {
         url: $('url').value, mode: mode(), format: $('format').value, destination: dest,
         root: $('root').value, folder: $('folder').value, normalize: $('normalize').checked,
+        ...tweak(),
     };
     if (body.mode === 'playlist') {
         body.filenames = {};
@@ -322,7 +338,7 @@ function renderJob(job) {
     }
     li.append(head);
 
-    const current = job.items.find((i) => i.status === 'downloading' || i.status === 'uploading');
+    const current = job.items.find((i) => ['downloading', 'converting', 'uploading'].includes(i.status));
     const parts = [t('status.' + (current && job.status === 'running' ? current.status : job.status))];
     if (current?.status === 'downloading') parts.push(current.progress);
     if (job.items.length > 1) {
@@ -374,6 +390,8 @@ $('url').addEventListener('change', urlChanged);
 $('mode').addEventListener('change', loadInfo);
 $('filename').addEventListener('input', debounce(updatePreview, 250));
 $('normalize').addEventListener('change', updatePreview);
+$('format').addEventListener('change', formatChanged);
+$('tweak').addEventListener('input', debounce(updatePreview, 250));
 $('destination').addEventListener('change', restoreFolders);
 $('root').addEventListener('change', () => loadFolders($('root').value, 'folder-list'));
 $('create-folder').addEventListener('click', createFolder);

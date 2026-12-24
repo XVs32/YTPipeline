@@ -117,11 +117,38 @@ def test_missing_folder_fails_before_download(env):
 @pytest.mark.parametrize("change", [
     {"format": "exe"}, {"format": None}, {"url": "https://example.com"}, {"folder": "../.."},
     {"normalize": "yes"}, {"filenames": {"a": 1}}, {"mode": "x"}, {"mode": "playlist"},
+    {"transpose": 13}, {"transpose": 1.5}, {"transpose": True}, {"pitch": "5"}, {"speed": 0},
+    {"format": "mp4", "transpose": 1},
 ])
 def test_bad_requests(env, change):
     body = {"url": URL, "format": "mp3", "destination": "nas", **change}
     r = env[0].post("/api/jobs", headers=AUTH, json=body)
     assert r.status_code == 400 and r.json["error"]
+
+
+def test_tweak_converts_the_original_audio(env, monkeypatch):
+    client, base, *_ = env
+
+    def convert(source, fmt, tweak, token):
+        assert source.suffix == ".original"   # not converted by yt-dlp first
+        target = source.with_name(f"out.{fmt}")
+        target.write_text(f"{tweak.transpose} {tweak.pitch} {tweak.speed}")
+        return target
+
+    monkeypatch.setattr("ytpipeline.jobs.convert", convert)
+    job = submit(client, filename="song", transpose=2, pitch=-15, speed=1.25)
+    assert job["status"] == "done", job
+    assert (job["transpose"], job["pitch"], job["speed"]) == (2, -15, 1.25)
+    assert (base / "Media/song [+2st -15ct 1.25x].mp3").read_text() == "2 -15 1.25"
+
+    # Neutral values, also as whole numbers, take the normal path.
+    submit(client, filename="plain", transpose=0, pitch=0, speed=1)
+    assert (base / "Media/plain.mp3").read_text() == V
+
+
+def test_filename_preview_includes_the_tweak(env):
+    r = env[0].post("/api/filename", headers=AUTH, json={"name": "a:b", "transpose": -1})
+    assert r.json == {"filename": "a_b [-1st]"}
 
 
 def test_cancel_kills_process(env, monkeypatch):

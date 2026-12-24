@@ -11,7 +11,7 @@ _RESERVED = re.compile(r"^(con|prn|aux|nul|com[0-9]|lpt[0-9])(?=\.|$)", re.IGNOR
 MAX_STEM_BYTES = 220
 
 
-def normalize_stem(name: str) -> str:
+def normalize_stem(name: str, max_bytes: int = MAX_STEM_BYTES) -> str:
     """Make a name valid on Windows, macOS, Linux, SMB and cloud drives.
 
     Keeps CJK and other non-ASCII letters; only problematic characters change.
@@ -24,7 +24,7 @@ def normalize_stem(name: str) -> str:
     name = _ILLEGAL.sub("_", name)
     name = re.sub(r"\s+", " ", name).strip(" .")
     name = _RESERVED.sub(r"_\1", name)
-    name = name.encode()[:MAX_STEM_BYTES].decode(errors="ignore").rstrip(" .")
+    name = name.encode()[:max_bytes].decode(errors="ignore").rstrip(" .")
     return name or "untitled"
 
 
@@ -34,8 +34,11 @@ def raw_stem(name: str) -> str:
     return {"": "untitled", ".": "．", "..": "．．"}.get(name, name)
 
 
-def make_stem(name: str, normalize: bool) -> str:
-    return normalize_stem(name) if normalize else raw_stem(name)
+def make_stem(name: str, normalize: bool, suffix: str = "") -> str:
+    """Return the file name without extension. A long name is cut before the suffix."""
+    if normalize:
+        return normalize_stem(name, MAX_STEM_BYTES - len(suffix.encode())) + suffix
+    return raw_stem(name) + suffix
 
 
 def unique_filename(stem: str, ext: str, video_id: str, taken: set[str]) -> str:

@@ -9,6 +9,10 @@
   "format": "格式",
   "audio": "音訊",
   "video": "影片",
+  "transpose": "移調（半音）",
+  "pitch": "音高微調（音分）",
+  "speed": "速度（倍）",
+  "tweak_hint": "調整移調和音高不會改變速度，調整速度也不會改變音高。",
   "destination": "上傳目的地",
   "root": "根目錄",
   "root_placeholder": "（目的地最上層）",
@@ -37,6 +41,7 @@
   "status.queued": "等待中",
   "status.running": "處理中",
   "status.downloading": "下載中",
+  "status.converting": "正在調整音訊",
   "status.uploading": "上傳中",
   "status.done": "完成",
   "status.partial": "部分完成",
@@ -69,5 +74,6 @@
   "error.update_failed": "更新失敗：{detail}",
   "error.ytdlp_broken": "yt-dlp 無法執行：{detail}",
   "error.version_check_failed": "無法查詢 yt-dlp 最新版本：{detail}",
-  "error.no_output": "yt-dlp 沒有產生檔案"
+  "error.no_output": "yt-dlp 沒有產生檔案",
+  "error.rubberband_missing": "這個 ffmpeg 未包含 rubberband 濾鏡"
 }

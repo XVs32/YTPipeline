@@ -70,6 +70,10 @@ The window opens with the current video filled in. Choose the format, destinatio
 file name, and whether to normalize the file name (always on by default). The format, destination and folders are
 remembered.
 
+Audio formats can also be transposed, fine-tuned in pitch and sped up or slowed down. Pitch and speed are independent:
+changing one keeps the other. The change is applied to the original audio, which is then encoded once to your format.
+This needs an ffmpeg with the `rubberband` filter (`ffmpeg -filters | grep rubberband`); Debian's has it.
+
 The UI is available in English, Japanese and Traditional Chinese. It follows the browser language, and you can switch
 at the top right. To add a language, add a file to `ytpipeline/static/i18n/` and list it in `index.html` and
 `LANGUAGES` in `client.js`.
@@ -93,7 +97,7 @@ Every request to `/api` needs `Authorization: Bearer <token>`. Errors look like 
 | `GET /api/destinations/<id>/folders?path=` | List the folders in a path |
 | `POST /api/destinations/<id>/folders` | Create a folder: `{"root": "Music", "folder": "2026/New"}` |
 | `GET /api/info?url=&mode=` | Get a video title or the contents of a playlist |
-| `POST /api/filename` | Preview a file name: `{"name": "a:b", "normalize": true}` |
+| `POST /api/filename` | Preview a file name: `{"name": "a:b", "normalize": true}`; also takes `transpose`, `pitch` and `speed` |
 | `POST /api/jobs` | Create a download job |
 | `GET /api/jobs`, `GET /api/jobs/<id>` | Get job progress |
 | `DELETE /api/jobs/<id>` | Cancel a job |
@@ -118,12 +122,17 @@ curl http://127.0.0.1:8080/api/jobs \
 | `filename` | | File name for a single video, without extension; defaults to the YouTube title |
 | `filenames` | | File names for a playlist: `{"video ID": "file name"}` |
 | `normalize` | | Normalize file names, `true` by default |
+| `transpose` | | Semitones, whole number from -12 to 12; audio formats only |
+| `pitch` | | Cents (1/100 semitone) on top of `transpose`, whole number from -100 to 100; audio formats only |
+| `speed` | | From 0.5 to 2, rounded to 2 decimals; 1 by default; audio formats only |
 
 - Normalizing replaces `< > : " / \ | ? *` and control characters, avoids names reserved by Windows and limits the
   length. Chinese, Japanese and Korean characters are kept. When it is off, only characters that would change the path
   are handled (`/` becomes `／`).
 - If the destination already has a file with the same name, ` [video ID]` is added to the new name instead of
   overwriting it. Downloading the same video again does overwrite the earlier copy that has its ID in the name.
+- `transpose` and `pitch` keep the speed, and `speed` keeps the pitch. They apply to every video of a playlist, and the
+  file name gets a suffix such as ` [+2st -15ct 1.25x]`.
 - When some videos of a playlist fail, the others continue and the job ends as `partial`.
 - Jobs are kept in memory only and are lost when the server restarts.
 
@@ -139,4 +148,4 @@ venv/bin/pip install -r requirements-dev.txt
 venv/bin/python -m pytest
 ```
 
-The API tests need rclone and are skipped without it.
+The API tests need rclone and the audio tests need ffmpeg with `rubberband`; they are skipped without them.
