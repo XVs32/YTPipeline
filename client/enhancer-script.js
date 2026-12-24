@@ -1,15 +1,16 @@
-// YTPipeline client：貼到 Enhancer for YouTube™ 設定頁的 Custom script 欄位。
-// 點擊播放器控制列的 Custom script 按鈕，就會把目前的影片送到 YTPipeline 視窗。
-// 請勿開啟「自動執行」，否則每次開啟 YouTube 都會彈出視窗。
+// YTPipeline client: paste into the Custom script field in the Enhancer for YouTube™ options.
+// Clicking the Custom script button in the player controls sends the current video
+// to the YTPipeline window.
+// Do not enable automatic execution, or the window opens every time YouTube loads.
 (function () {
     'use strict';
 
-    // 改成你的 server 位址，結尾不要加斜線
+    // Change to your server address, without a trailing slash
     const SERVER = 'http://127.0.0.1:8080';
 
-    // 選項介面由 server 提供，而不是直接畫在 YouTube 頁面上：
-    // 這樣不受 YouTube 的 Trusted Types 與瀏覽器的 mixed content / 區域網路限制，
-    // API token 也不會暴露給 youtube.com。
+    // The options UI is served by the server instead of being drawn on the YouTube page.
+    // This avoids YouTube's Trusted Types and the browser's mixed content and local
+    // network restrictions, and keeps the API token away from youtube.com.
     const popup = window.open(
         SERVER + '/#url=' + encodeURIComponent(window.location.href),
         'ytpipeline',
@@ -18,6 +19,11 @@
     if (popup) {
         popup.focus();
     } else {
-        alert('YTPipeline：請允許 youtube.com 開啟彈出式視窗。');
+        const messages = {
+            en: 'YTPipeline: please allow pop-ups from youtube.com.',
+            ja: 'YTPipeline：youtube.com のポップアップを許可してください。',
+            zh: 'YTPipeline：請允許 youtube.com 開啟彈出式視窗。',
+        };
+        alert(messages[navigator.language.slice(0, 2)] || messages.en);
     }
 })();

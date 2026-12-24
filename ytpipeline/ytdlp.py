@@ -69,7 +69,8 @@ class YtDlp:
         """Upgrade to the latest release. Refuses while yt-dlp is in use."""
         with self._cond:
             if self._active or self._updating:
-                raise Busy("yt-dlp 正在使用中，請等目前的任務完成後再更新")
+                raise Busy(
+                    "yt-dlp is in use; update it after the current jobs finish", "ytdlp_busy")
             self._updating = True
         try:
             before = self._installed()
@@ -77,7 +78,8 @@ class YtDlp:
                 [sys.executable, "-m", "pip", "install", "--upgrade",
                  "--disable-pip-version-check", "yt-dlp[default,deno]"], timeout=600)
             if code:
-                raise PipelineError(f"更新失敗：{err.strip()[-500:]}")
+                detail = err.strip()[-500:]
+                raise PipelineError(f"Update failed: {detail}", "update_failed", detail=detail)
             after = self._installed()
         finally:
             with self._cond:
@@ -105,7 +107,8 @@ class YtDlp:
         code, out, err = run([sys.executable, "-m", "yt_dlp", "--ignore-config", "--version"],
                              timeout=60)
         if code:
-            raise PipelineError(f"yt-dlp 無法執行：{err.strip()[-300:]}")
+            detail = err.strip()[-300:]
+            raise PipelineError(f"yt-dlp does not run: {detail}", "ytdlp_broken", detail=detail)
         return out.strip()
 
     def _latest(self) -> str:
@@ -113,7 +116,9 @@ class YtDlp:
             with urllib.request.urlopen(_PYPI_URL, timeout=15) as r:
                 return json.load(r)["info"]["version"]
         except (OSError, ValueError, KeyError) as e:
-            raise PipelineError(f"無法查詢 yt-dlp 最新版本：{e}") from None
+            raise PipelineError(
+                f"Could not look up the latest yt-dlp version: {e}",
+                "version_check_failed", detail=str(e)) from None
 
     # --- videos -----------------------------------------------------------
 
@@ -153,7 +158,7 @@ class YtDlp:
             "--", f"https://www.youtube.com/watch?v={video_id}",
         ], token=token, on_line=on_line)
         if not result.get("filepath"):
-            raise PipelineError("yt-dlp 沒有產生檔案")
+            raise PipelineError("yt-dlp did not produce a file", "no_output")
         path = Path(result["filepath"])
         if fmt == "aac":
             path = self._to_adts(path, token)
@@ -166,7 +171,7 @@ class YtDlp:
         code, _, err = run(["ffmpeg", "-v", "error", "-y", "-i", str(path), "-vn",
                             "-c:a", "copy", "-f", "adts", str(target)], token=token)
         if code:
-            raise PipelineError(f"ffmpeg：{err.strip()[-300:]}")
+            raise PipelineError(f"ffmpeg: {err.strip()[-300:]}")
         return target
 
     def _run(self, args, **kwargs) -> str:
@@ -176,7 +181,7 @@ class YtDlp:
             code, out, err = run(cmd, **kwargs)
         if code:
             errors = [x for x in err.splitlines() if x.startswith("ERROR:")]
-            raise PipelineError(errors[-1] if errors else f"yt-dlp：{err.strip()[-300:]}")
+            raise PipelineError(errors[-1] if errors else f"yt-dlp: {err.strip()[-300:]}")
         return out
 
     @contextmanager

@@ -21,18 +21,26 @@ MAX_FINISHED_JOBS = 100
 ACTIVE = ("queued", "running")
 
 
+class HasError:
+    def set_error(self, e: PipelineError) -> None:
+        for key, value in e.to_dict().items():
+            setattr(self, key, value)
+
+
 @dataclass
-class Item:
+class Item(HasError):
     id: str
     title: str
     status: str = "queued"  # queued, downloading, uploading, done, failed, cancelled
     progress: str = ""
     filename: str | None = None
     error: str | None = None
+    error_code: str | None = None
+    error_params: dict = field(default_factory=dict)
 
 
 @dataclass
-class Job:
+class Job(HasError):
     url: str
     is_playlist: bool
     format: str
@@ -46,6 +54,8 @@ class Job:
     status: str = "queued"  # queued, running, done, partial, failed, cancelled
     title: str = ""
     error: str | None = None
+    error_code: str | None = None
+    error_params: dict = field(default_factory=dict)
     items: list[Item] = field(default_factory=list)
     token: CancelToken = field(default_factory=CancelToken, repr=False)
 
@@ -86,7 +96,7 @@ class JobManager:
         with self._lock:
             if job_id in self._jobs:
                 return self._jobs[job_id]
-        raise NotFound("沒有這個任務")
+        raise NotFound("No such job", "job_missing")
 
     def cancel(self, job_id: str) -> Job:
         job = self.get(job_id)
@@ -114,11 +124,11 @@ class JobManager:
                         item.status = "cancelled"
                 job.status = "cancelled"
             except PipelineError as e:
-                job.error = str(e)
+                job.set_error(e)
                 job.status = "failed"
             except Exception as e:
                 log.exception("job %s failed", job.id)
-                job.error = f"內部錯誤：{e}"
+                job.set_error(PipelineError(f"Internal error: {e}", "internal", detail=str(e)))
                 job.status = "failed"
 
     def _run(self, job: Job):
@@ -129,7 +139,7 @@ class JobManager:
         job.title = info["title"]
         job.items = [Item(e["id"], e["title"]) for e in info["entries"]]
         if not job.items:
-            raise PipelineError("沒有可下載的影片")
+            raise PipelineError("No videos to download", "no_videos")
 
         for item in job.items:
             try:
@@ -137,7 +147,7 @@ class JobManager:
                 item.status = "done"
             except PipelineError as e:
                 item.status = "failed"
-                item.error = str(e)
+                item.set_error(e)
 
         done = sum(i.status == "done" for i in job.items)
         job.status = "done" if done == len(job.items) else "partial" if done else "failed"

@@ -6,16 +6,15 @@ const store = {
     set: (k, v) => localStorage.setItem('ytp.' + k, v),
 };
 
-const STATUS = {
-    queued: '等待中', running: '處理中', downloading: '下載中', uploading: '上傳中',
-    done: '完成', partial: '部分完成', failed: '失敗', cancelled: '已取消',
-};
-
+const LANGUAGES = ['en', 'ja', 'zh-Hant'];
+let messages = {};
 let destinations = [];
 let originalTitle = '';      // YouTube title of the loaded video
 let infoRequest = 0;         // drops responses for a URL that is no longer shown
 let folderRequest = 0;
 let pollTimer = null;
+
+const apiError = (data) => Object.assign(new Error(data.error), { data });
 
 async function api(path, { method = 'GET', body } = {}) {
     const headers = { Authorization: 'Bearer ' + (store.get('token') || '') };
@@ -24,12 +23,71 @@ async function api(path, { method = 'GET', body } = {}) {
     try {
         response = await fetch('/api' + path, { method, headers, body: body && JSON.stringify(body) });
     } catch {
-        throw new Error('無法連線到 server');
+        throw apiError({ error: 'Could not reach the server', error_code: 'offline' });
     }
     const data = await response.json().catch(() => ({}));
     if (response.status === 401) showLogin();
-    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    if (!response.ok) throw apiError(data.error ? data : { error: `HTTP ${response.status}` });
     return data;
+}
+
+// --- language ----------------------------------------------------------
+
+function t(key, params = {}) {
+    return (messages[key] ?? key).replace(/\{(\w+)\}/g, (match, name) => {
+        const value = params[name];
+        if (value === undefined) return match;
+        return value?.error ? errorText(value) : value;
+    });
+}
+
+// Accepts anything with the server's {error, error_code, error_params}.
+function errorText({ error, error_code: code, error_params: params }) {
+    return code && messages['error.' + code] ? t('error.' + code, params) : error;
+}
+
+const errorData = (e) => e.data ?? { error: e.message };
+
+// Remembers key and params on the element, so that it can be translated again.
+function setText(el, key, params = {}) {
+    if (key) {
+        el.dataset.i18n = key;
+        el.dataset.i18nParams = JSON.stringify(params);
+    } else {
+        delete el.dataset.i18n;
+    }
+    el.textContent = key ? t(key, params) : '';
+}
+
+const setError = (el, e) => setText(el, 'error_text', { error: errorData(e) });
+
+function detectLanguage() {
+    if (LANGUAGES.includes(store.get('language'))) return store.get('language');
+    for (const tag of navigator.languages) {
+        const primary = tag.toLowerCase().split('-')[0];
+        if (primary === 'zh') return 'zh-Hant';
+        if (LANGUAGES.includes(primary)) return primary;
+    }
+    return 'en';
+}
+
+async function setLanguage(language) {
+    const response = await fetch(`/static/i18n/${language}.json`);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const loaded = await response.json();
+    if ($('language').value !== language) return;   // changed again meanwhile
+    messages = loaded;
+    document.documentElement.lang = language;
+    for (const el of document.querySelectorAll('[data-i18n]')) {
+        el.textContent = t(el.dataset.i18n, JSON.parse(el.dataset.i18nParams || '{}'));
+    }
+    for (const el of document.querySelectorAll('[data-i18n-placeholder]')) {
+        el.placeholder = t(el.dataset.i18nPlaceholder);
+    }
+    for (const el of document.querySelectorAll('[data-i18n-label]')) {
+        el.label = t(el.dataset.i18nLabel);
+    }
+    $('language').setAttribute('aria-label', t('language'));
 }
 
 const option = (value, label = value) => new Option(label, value);
@@ -53,10 +111,12 @@ async function start() {
     destinations = dests.destinations;
 
     const audio = document.createElement('optgroup');
-    audio.label = '音訊';
+    audio.dataset.i18nLabel = 'audio';
+    audio.label = t('audio');
     audio.append(...formats.audio.map((f) => option(f)));
     const video = document.createElement('optgroup');
-    video.label = '影片';
+    video.dataset.i18nLabel = 'video';
+    video.label = t('video');
     video.append(...formats.video.map((f) => option(f)));
     $('format').replaceChildren(audio, video);
     if ([...formats.audio, ...formats.video].includes(store.get('format'))) $('format').value = store.get('format');
@@ -101,11 +161,11 @@ async function loadInfo() {
     $('playlist-items').replaceChildren();
     $('single-name').hidden = playlist;
     $('playlist-names').hidden = true;
-    $('submit-error').textContent = '';
+    setText($('submit-error'));
     updatePreview();
-    if (!$('url').value || !$('url').validity.valid) { $('info-status').textContent = ''; return; }
+    if (!$('url').value || !$('url').validity.valid) { setText($('info-status')); return; }
 
-    $('info-status').textContent = '讀取影片資訊…（可直接送出，不必等待）';
+    setText($('info-status'), 'info_loading');
     try {
         const info = await api('/info?' + new URLSearchParams({ url: $('url').value, mode: mode() }));
         if (request !== infoRequest) return;
@@ -119,15 +179,15 @@ async function loadInfo() {
                 return input;
             }));
             $('playlist-names').hidden = false;
-            $('info-status').textContent = `${info.title}：${info.entries.length} 部影片`;
+            setText($('info-status'), 'playlist_info', { title: info.title, count: info.entries.length });
         } else {
             originalTitle = info.title;
             if (!$('filename').value) $('filename').value = originalTitle;
-            $('info-status').textContent = '';
+            setText($('info-status'));
             updatePreview();
         }
     } catch (e) {
-        if (request === infoRequest) $('info-status').textContent = '無法讀取影片資訊：' + e.message;
+        if (request === infoRequest) setText($('info-status'), 'info_failed', { error: errorData(e) });
     }
 }
 
@@ -135,14 +195,14 @@ let previewRequest = 0;
 async function updatePreview() {
     const request = ++previewRequest;
     const name = $('filename').value.trim();
-    let text = '';
+    let actual = null;
     if (name) {
         try {
             const { filename } = await api('/filename', { method: 'POST', body: { name, normalize: $('normalize').checked } });
-            if (filename !== name) text = '實際檔名：' + filename;
+            if (filename !== name) actual = filename;
         } catch { /* the preview is optional */ }
     }
-    if (request === previewRequest) $('filename-preview').textContent = text;
+    if (request === previewRequest) setText($('filename-preview'), actual === null ? null : 'actual_filename', { filename: actual });
 }
 
 // --- folders -----------------------------------------------------------
@@ -160,29 +220,29 @@ async function loadFolders(path, listId) {
     const request = listId === 'folder-list' ? ++folderRequest : 0;
     const stale = () => dest !== $('destination').value || (request && request !== folderRequest);
     $(listId).replaceChildren();
-    if (request) $('folder-status').textContent = '讀取資料夾…';
+    if (request) setText($('folder-status'), 'folders_loading');
     try {
         const { folders } = await api(`/destinations/${encodeURIComponent(dest)}/folders?` + new URLSearchParams({ path }));
         if (stale()) return;
         $(listId).replaceChildren(...folders.map((f) => option(f)));
-        if (request) $('folder-status').textContent = `根目錄下有 ${folders.length} 個資料夾`;
+        if (request) setText($('folder-status'), 'folders_count', { count: folders.length });
     } catch (e) {
-        if (request && !stale()) $('folder-status').textContent = e.message;
+        if (request && !stale()) setError($('folder-status'), e);
     }
 }
 
 async function createFolder() {
     const folder = $('folder').value.trim();
-    if (!folder) { $('folder-status').textContent = '請先輸入資料夾名稱'; $('folder').focus(); return; }
+    if (!folder) { setText($('folder-status'), 'folder_name_required'); $('folder').focus(); return; }
     $('create-folder').disabled = true;
-    $('folder-status').textContent = '建立中…';
+    setText($('folder-status'), 'creating');
     try {
         const { path } = await api(`/destinations/${encodeURIComponent($('destination').value)}/folders`,
             { method: 'POST', body: { root: $('root').value, folder } });
         await loadFolders($('root').value, 'folder-list');
-        $('folder-status').textContent = `已建立 ${path}`;
+        setText($('folder-status'), 'folder_created', { path });
     } catch (e) {
-        $('folder-status').textContent = '建立失敗：' + e.message;
+        setText($('folder-status'), 'folder_failed', { error: errorData(e) });
     } finally {
         $('create-folder').disabled = false;
     }
@@ -208,7 +268,7 @@ async function submitJob(event) {
         if (name && name !== originalTitle) body.filename = name;
     }
     $('submit').disabled = true;
-    $('submit-error').textContent = '';
+    setText($('submit-error'));
     try {
         await api('/jobs', { method: 'POST', body });
         store.set('format', body.format);
@@ -217,7 +277,7 @@ async function submitJob(event) {
         store.set('folder.' + dest, body.folder);
         pollJobs();
     } catch (e) {
-        $('submit-error').textContent = e.message;
+        setError($('submit-error'), e);
     } finally {
         $('submit').disabled = false;
     }
@@ -251,7 +311,7 @@ function renderJob(job) {
     const single = job.items.length === 1 ? job.items[0] : null;
     head.append(text('span', 'job-title', single?.filename || job.title || job.url));
     if (job.status === 'queued' || job.status === 'running') {
-        const cancel = text('button', '', '取消');
+        const cancel = text('button', '', t('cancel'));
         cancel.type = 'button';
         cancel.addEventListener('click', async () => {
             cancel.disabled = true;
@@ -263,7 +323,7 @@ function renderJob(job) {
     li.append(head);
 
     const current = job.items.find((i) => i.status === 'downloading' || i.status === 'uploading');
-    const parts = [STATUS[current && job.status === 'running' ? current.status : job.status]];
+    const parts = [t('status.' + (current && job.status === 'running' ? current.status : job.status))];
     if (current?.status === 'downloading') parts.push(current.progress);
     if (job.items.length > 1) {
         const done = job.items.filter((i) => i.status === 'done').length;
@@ -271,9 +331,9 @@ function renderJob(job) {
     }
     parts.push(job.format, `${job.destination}:${job.folder}`);
     li.append(text('p', 'hint', parts.filter(Boolean).join(' · ')));
-    if (job.error) li.append(text('p', 'error', job.error));
+    if (job.error) li.append(text('p', 'error', errorText(job)));
     for (const item of job.items) {
-        if (item.error) li.append(text('p', 'error', `${item.title}：${item.error}`));
+        if (item.error) li.append(text('p', 'error', t('item_error', { title: item.title, error: item })));
     }
     return li;
 }
@@ -283,19 +343,19 @@ function renderJob(job) {
 async function ytdlp(update) {
     const buttons = [$('ytdlp-check'), $('ytdlp-update')];
     buttons.forEach((b) => { b.disabled = true; });
-    $('ytdlp-status').textContent = update ? '更新中…' : '檢查中…';
+    setText($('ytdlp-status'), update ? 'ytdlp_updating' : 'ytdlp_checking');
     try {
         if (update) {
             const result = await api('/ytdlp/update', { method: 'POST' });
-            $('ytdlp-status').textContent = `yt-dlp ${result.installed}（${result.updated ? '已更新' : '已是最新版'}）`;
+            setText($('ytdlp-status'), result.updated ? 'ytdlp_updated' : 'ytdlp_latest', result);
             $('ytdlp-update').hidden = true;
         } else {
             const s = await api('/ytdlp');
-            $('ytdlp-status').textContent = `yt-dlp ${s.installed}` + (s.update_available ? `，可更新至 ${s.latest}` : '（已是最新版）');
+            setText($('ytdlp-status'), s.update_available ? 'ytdlp_available' : 'ytdlp_latest', s);
             $('ytdlp-update').hidden = !s.update_available;
         }
     } catch (e) {
-        $('ytdlp-status').textContent = e.message;
+        setError($('ytdlp-status'), e);
     } finally {
         buttons.forEach((b) => { b.disabled = false; });
     }
@@ -306,8 +366,8 @@ async function ytdlp(update) {
 $('login').addEventListener('submit', async (event) => {
     event.preventDefault();
     store.set('token', $('token').value.trim());
-    $('login-error').textContent = '';
-    try { await start(); } catch (e) { $('login-error').textContent = e.message; }
+    setText($('login-error'));
+    try { await start(); } catch (e) { setError($('login-error'), e); }
 });
 $('download').addEventListener('submit', submitJob);
 $('url').addEventListener('change', urlChanged);
@@ -322,8 +382,16 @@ $('ytdlp-update').addEventListener('click', () => ytdlp(true));
 // The Enhancer button reuses this window, which only changes the hash.
 window.addEventListener('hashchange', () => { if (!$('download').hidden) loadFromHash(); });
 
-if (store.get('token')) {
-    start().catch((e) => { showLogin(); $('login-error').textContent = e.message; });
-} else {
-    showLogin();
-}
+$('language').addEventListener('change', async () => {
+    const language = $('language').value;
+    store.set('language', language);
+    await setLanguage(language).catch(console.error);
+    if (!$('download').hidden) pollJobs();   // jobs are rendered from scratch
+});
+
+(async () => {
+    $('language').value = detectLanguage();
+    await setLanguage($('language').value).catch(console.error);
+    if (!store.get('token')) return showLogin();
+    try { await start(); } catch (e) { showLogin(); setError($('login-error'), e); }
+})();

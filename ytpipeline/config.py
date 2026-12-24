@@ -50,7 +50,7 @@ def load_config(path: str | os.PathLike | None = None) -> Config:
         with path.open("rb") as f:
             raw = tomllib.load(f)
     except FileNotFoundError:
-        raise ConfigError(f"找不到 {path}，請先複製 config.example.toml") from None
+        raise ConfigError(f"{path} not found; copy config.example.toml first") from None
     except tomllib.TOMLDecodeError as e:
         raise ConfigError(f"{path}: {e}") from None
 
@@ -59,12 +59,13 @@ def load_config(path: str | os.PathLike | None = None) -> Config:
         remote = d.get("remote", "")
         # A bare relative path would silently resolve against the server's cwd.
         if ":" not in remote and not remote.startswith("/"):
-            raise ConfigError(f"destinations.{dest_id}.remote 必須是 'remote:路徑' 或絕對路徑")
+            raise ConfigError(
+                f"destinations.{dest_id}.remote must be 'remote:path' or an absolute path")
         destinations[dest_id] = Destination(
             dest_id, d.get("label", dest_id), remote, d.get("default_root", "")
         )
     if not destinations:
-        raise ConfigError("至少需要一個 [destinations.<id>]")
+        raise ConfigError("At least one [destinations.<id>] is required")
 
     server = raw.get("server", {})
     ytdlp = raw.get("ytdlp", {})

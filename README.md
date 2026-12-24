@@ -1,17 +1,18 @@
 # YTPipeline
 
-用 yt-dlp 下載 YouTube 影片或播放列表，轉成指定格式，再上傳到 Google Drive、OneDrive、SSH 或 NAS。
-在 YouTube 頁面點一下 [Enhancer for YouTube™](https://www.mrfdev.com/enhancer-for-youtube) 的 Custom script 按鈕即可使用。
+Download YouTube videos or playlists with yt-dlp, convert them to the format you choose, and upload them to
+Google Drive, OneDrive, SSH or a NAS. Start it from any YouTube page with the Custom script button of
+[Enhancer for YouTube™](https://www.mrfdev.com/enhancer-for-youtube).
 
 ```
-Custom script ──開啟視窗──▶ Flask server ──▶ yt-dlp + ffmpeg ──▶ rclone ──▶ 目的地
-                           （選項介面 + API）
+Custom script ──opens window──▶ Flask server ──▶ yt-dlp + ffmpeg ──▶ rclone ──▶ destination
+                               (options UI + API)
 ```
 
-## 安裝 server
+## Install the server
 
-需要 Python 3.11+、[ffmpeg](https://ffmpeg.org/) 與 [rclone](https://rclone.org/install/)。
-請務必使用 venv，更新 yt-dlp 的功能需要寫入權限。
+You need Python 3.11+, [ffmpeg](https://ffmpeg.org/) and [rclone](https://rclone.org/install/).
+Use a venv: updating yt-dlp from the server needs write access to its packages.
 
 ```bash
 sudo apt install ffmpeg rclone
@@ -20,68 +21,82 @@ venv/bin/pip install -r requirements.txt
 cp config.example.toml config.toml
 ```
 
-### 設定上傳目的地
+### Set up upload destinations
 
-上傳由 rclone 負責，帳號憑證只存在 server。先用 `rclone config` 建立 remote：
+rclone handles the uploads, and account credentials stay on the server. Create a remote with `rclone config`:
 
-| 目的地 | rclone 類型 | `config.toml` 的 `remote` 範例 |
+| Destination | rclone type | Example `remote` in `config.toml` |
 |---|---|---|
 | Google Drive | `drive` | `gdrive:` |
 | OneDrive | `onedrive` | `onedrive:` |
 | SSH | `sftp` | `myssh:/home/me/media` |
-| NAS（SMB / WebDAV） | `smb` / `webdav` | `nas:share/media` |
-| NAS（已掛載到本機） | 不需要 | `/mnt/nas/media` |
+| NAS (SMB / WebDAV) | `smb` / `webdav` | `nas:share/media` |
+| NAS (mounted on this machine) | not needed | `/mnt/nas/media` |
 
-再到 `config.toml` 加上對應的 `[destinations.<id>]`。client 只能存取 `remote` 路徑之下的內容。
+Then add a matching `[destinations.<id>]` to `config.toml`. Clients can only access what is below the `remote` path.
 
-個人的 Google Drive 請用 OAuth 登入（`rclone config` 的預設流程）。舊版使用的 service account 沒有自己的儲存空間，
-通常只能上傳到共用雲端硬碟。
+For a personal Google Drive, sign in with OAuth (the default in `rclone config`). The service account used by earlier
+versions has no storage of its own and can usually only upload to shared drives.
 
-### 啟動
+### Start
 
 ```bash
 venv/bin/python app.py
 ```
 
-終端機會顯示網址與 API token。token 第一次啟動時自動產生，存在 `.token`。
+The terminal shows the address and the API token. The token is generated on the first start and saved in `.token`.
 
-### 出現「Sign in to confirm you're not a bot」
+### "Sign in to confirm you're not a bot"
 
-YouTube 有時會要求驗證，常見於雲端主機的 IP。在 `config.toml` 的 `[ytdlp]` 設定 `extra_args`，讓 yt-dlp 使用已登入的 cookies：
+YouTube sometimes asks for this, often for cloud server IPs. Set `extra_args` under `[ytdlp]` in `config.toml` so that
+yt-dlp uses cookies from a signed-in browser:
 
 ```toml
-extra_args = ["--cookies-from-browser", "firefox"]   # 或 ["--cookies", "/path/cookies.txt"]
+extra_args = ["--cookies-from-browser", "firefox"]   # or ["--cookies", "/path/cookies.txt"]
 ```
 
-用帳號 cookies 大量下載可能導致帳號受限，建議使用次要帳號。
+Downloading a lot with an account's cookies can get that account restricted, so consider using a secondary one.
 
-## 安裝 client
+## Install the client
 
-1. 打開 Enhancer for YouTube™ 的設定頁，把 [`client/enhancer-script.js`](client/enhancer-script.js) 的內容貼到 Custom script 欄位。
-2. server 不在本機時，修改腳本開頭的 `SERVER`。
-3. 在控制列顯示 Custom script 按鈕，並允許 youtube.com 開啟彈出式視窗。**不要**啟用自動執行。
-4. 在影片頁點擊按鈕，第一次使用時輸入 API token。
+1. Open the Enhancer for YouTube™ options and paste [`client/enhancer-script.js`](client/enhancer-script.js) into the
+   Custom script field.
+2. If the server is on another machine, change `SERVER` at the top of the script.
+3. Show the Custom script button in the player controls and allow pop-ups from youtube.com. Do **not** enable
+   automatic execution.
+4. Click the button on a video page. Enter the API token the first time.
 
-視窗會帶入目前的影片，可選擇格式、目的地、根目錄、資料夾（也能直接建立）、檔名，以及是否正規化檔名（每次預設啟用）。
-格式、目的地和資料夾會記住上次的選擇。
+The window opens with the current video filled in. Choose the format, destination, root folder, folder (or create one),
+file name, and whether to normalize the file name (always on by default). The format, destination and folders are
+remembered.
+
+The UI is available in English, Japanese and Traditional Chinese. It follows the browser language, and you can switch
+at the top right. To add a language, add a file to `ytpipeline/static/i18n/` and list it in `index.html` and
+`LANGUAGES` in `client.js`.
 
 ## API
 
-除了首頁，所有請求都要帶 `Authorization: Bearer <token>`。錯誤一律回傳 `{"error": "說明"}`。
+Every request to `/api` needs `Authorization: Bearer <token>`. Errors look like this:
 
-| 方法與路徑 | 用途 |
+```json
+{"error": "No such destination: x", "error_code": "destination_missing", "error_params": {"id": "x"}}
+```
+
+`error` is always in English. `error_code` is meant for translation and can be `null`.
+
+| Method and path | Purpose |
 |---|---|
-| `GET /api/ytdlp` | 檢測 yt-dlp 更新：`installed`、`latest`、`update_available` |
-| `POST /api/ytdlp/update` | 更新 yt-dlp，不需重啟 server；有任務正在使用時回傳 409 |
-| `GET /api/formats` | 可用格式：mp3、aac、m4a、opus、flac、wav、mp4、mkv、webm |
-| `GET /api/destinations` | 可用的上傳目的地 |
-| `GET /api/destinations/<id>/folders?path=` | 列出某路徑下的資料夾 |
-| `POST /api/destinations/<id>/folders` | 建立資料夾：`{"root": "Music", "folder": "2026/新歌"}` |
-| `GET /api/info?url=&mode=` | 取得影片標題或播放列表內容 |
-| `POST /api/filename` | 預覽檔名：`{"name": "a:b", "normalize": true}` |
-| `POST /api/jobs` | 建立下載任務 |
-| `GET /api/jobs`、`GET /api/jobs/<id>` | 查詢任務進度 |
-| `DELETE /api/jobs/<id>` | 取消任務 |
+| `GET /api/ytdlp` | Check for a yt-dlp update: `installed`, `latest`, `update_available` |
+| `POST /api/ytdlp/update` | Update yt-dlp without a restart; returns 409 while it is in use |
+| `GET /api/formats` | Available formats: mp3, aac, m4a, opus, flac, wav, mp4, mkv, webm |
+| `GET /api/destinations` | Available upload destinations |
+| `GET /api/destinations/<id>/folders?path=` | List the folders in a path |
+| `POST /api/destinations/<id>/folders` | Create a folder: `{"root": "Music", "folder": "2026/New"}` |
+| `GET /api/info?url=&mode=` | Get a video title or the contents of a playlist |
+| `POST /api/filename` | Preview a file name: `{"name": "a:b", "normalize": true}` |
+| `POST /api/jobs` | Create a download job |
+| `GET /api/jobs`, `GET /api/jobs/<id>` | Get job progress |
+| `DELETE /api/jobs/<id>` | Cancel a job |
 
 ### `POST /api/jobs`
 
@@ -92,32 +107,36 @@ curl http://127.0.0.1:8080/api/jobs \
        "destination": "gdrive", "root": "YTPipeline", "folder": "Music"}'
 ```
 
-| 欄位 | 必填 | 說明 |
+| Field | Required | Description |
 |---|---|---|
-| `url` | ✓ | YouTube 影片或播放列表網址 |
-| `format` | ✓ | 見 `/api/formats` |
-| `destination` | ✓ | 見 `/api/destinations` |
-| `mode` | | `video`、`playlist` 或 `auto`（預設；網址同時含兩者時只下載影片） |
-| `root` | | 根目錄，省略時用目的地的 `default_root` |
-| `folder` | | 根目錄下的資料夾，可多層；必須已存在 |
-| `filename` | | 單一影片的檔名，不含副檔名；省略時用 YouTube 影片名稱 |
-| `filenames` | | 播放列表的檔名：`{"影片 ID": "檔名"}` |
-| `normalize` | | 正規化檔名，預設 `true` |
+| `url` | ✓ | YouTube video or playlist URL |
+| `format` | ✓ | See `/api/formats` |
+| `destination` | ✓ | See `/api/destinations` |
+| `mode` | | `video`, `playlist` or `auto` (default; downloads only the video when the URL has both) |
+| `root` | | Root folder; defaults to the destination's `default_root` |
+| `folder` | | Folder below the root, can be nested; must already exist |
+| `filename` | | File name for a single video, without extension; defaults to the YouTube title |
+| `filenames` | | File names for a playlist: `{"video ID": "file name"}` |
+| `normalize` | | Normalize file names, `true` by default |
 
-- 正規化會取代 `< > : " / \ | ? *` 與控制字元、避開 Windows 保留名稱並限制長度，中日韓文字不變。
-  關閉時只處理會影響路徑的字元（`/` 換成 `／`）。
-- 目的地已有同名檔案時，新檔名會加上 ` [影片 ID]`，不會覆蓋原檔。但重複下載同一部影片時，會覆蓋先前帶有該 ID 的檔案。
-- 播放列表中有影片失敗時，其餘影片會繼續，任務狀態為 `partial`。
-- 任務紀錄只存在記憶體，server 重啟後會清空。
+- Normalizing replaces `< > : " / \ | ? *` and control characters, avoids names reserved by Windows and limits the
+  length. Chinese, Japanese and Korean characters are kept. When it is off, only characters that would change the path
+  are handled (`/` becomes `／`).
+- If the destination already has a file with the same name, ` [video ID]` is added to the new name instead of
+  overwriting it. Downloading the same video again does overwrite the earlier copy that has its ID in the name.
+- When some videos of a playlist fail, the others continue and the job ends as `partial`.
+- Jobs are kept in memory only and are lost when the server restarts.
 
-## 安全性
+## Security
 
-server 預設只接受本機連線。改成 `host = "0.0.0.0"` 後，token 會以明文 HTTP 傳輸，請只在可信任的區網使用，
-或在前面加上 HTTPS 反向代理。
+The server only accepts local connections by default. With `host = "0.0.0.0"` the token is sent over plain HTTP, so
+only do this on a network you trust, or put an HTTPS reverse proxy in front.
 
-## 測試
+## Tests
 
 ```bash
 venv/bin/pip install -r requirements-dev.txt
 venv/bin/python -m pytest
 ```
+
+The API tests need rclone and are skipped without it.

@@ -58,7 +58,8 @@ def run(cmd: list[str], *, timeout: float | None = None, token: CancelToken | No
             env={**os.environ, "PYTHONIOENCODING": "utf-8"},
         )
     except FileNotFoundError:
-        raise PipelineError(f"找不到程式：{cmd[0]}") from None
+        raise PipelineError(
+            f"Program not found: {cmd[0]}", "program_missing", name=cmd[0]) from None
 
     if token:
         token.attach(proc)
@@ -94,5 +95,6 @@ def run(cmd: list[str], *, timeout: float | None = None, token: CancelToken | No
     if token:
         token.check()
     if timed_out.is_set():
-        raise PipelineError(f"執行逾時：{os.path.basename(cmd[0])}")
+        name = os.path.basename(cmd[0])
+        raise PipelineError(f"Timed out: {name}", "timeout", name=name)
     return proc.returncode, "".join(out), "".join(err)

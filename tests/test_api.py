@@ -111,7 +111,7 @@ def test_playlist_names_duplicates_and_failures(env):
 
 def test_missing_folder_fails_before_download(env):
     job = submit(env[0], folder="typo")
-    assert job["status"] == "failed" and "不存在" in job["error"] and job["items"] == []
+    assert job["status"] == "failed" and job["error_code"] == "folder_missing" and job["items"] == []
 
 
 @pytest.mark.parametrize("change", [
