@@ -1,6 +1,7 @@
 # AGENTS.md
 
-Guidance for coding agents. See `README.md` for user setup, configuration and the full API reference.
+Guidance for coding agents. See `docs/user-guide.md` for setup and configuration, and `docs/api.md`
+for the API.
 
 ## What this is
 
@@ -42,6 +43,8 @@ venv/bin/python app.py                                # needs config.toml, see R
 | `ytpipeline/config.py` | `config.toml` → frozen dataclasses; creates `.token` |
 | `ytpipeline/static/` | Web UI and translations (`i18n/*.json`) |
 | `client/enhancer-script.js` | Script users paste into the extension; only opens the UI window |
+| `README.md` | Short manual for users. Keep it short: details go in `docs/user-guide.md` |
+| `docs/` | User guide, API reference, developer manual and screenshots |
 
 ## Rules that are easy to break
 
@@ -79,12 +82,13 @@ venv/bin/python app.py                                # needs config.toml, see R
 ## Changes that touch several files
 
 - **Format:** `AUDIO_FORMATS` or `VIDEO_FORMATS` in `ytdlp.py`, its encoder in `edits.py`,
-  and the README. The UI reads formats from the API.
+  `docs/user-guide.md` and `docs/api.md`. The UI reads formats from the API.
 - **Language:** a new `static/i18n/<lang>.json`, the `<select>` in `index.html`, `LANGUAGES` in `client.js`
   (and `detectLanguage` if the browser tag differs), the set in `tests/test_i18n.py`, and the messages in
   `client/enhancer-script.js`.
-- **Config option:** `Config` and `load_config` in `config.py`, and `config.example.toml`.
-- **API:** the README's API section, and `client.js` if the UI uses it.
+- **Config option:** `Config` and `load_config` in `config.py`, `config.example.toml`, and `docs/user-guide.md`.
+- **UI option:** `docs/user-guide.md`, and the table in the README. Tell the user if a screenshot is out of date.
+- **API:** `docs/api.md`, and `client.js` if the UI uses it.
 
 ## Conventions
 
