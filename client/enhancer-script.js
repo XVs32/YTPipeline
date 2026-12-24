@@ -14,7 +14,7 @@
     const popup = window.open(
         SERVER + '/#url=' + encodeURIComponent(window.location.href),
         'ytpipeline',
-        'width=560,height=860'
+        'width=560,height=560'
     );
     if (popup) {
         popup.focus();

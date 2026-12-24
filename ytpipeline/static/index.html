@@ -36,43 +36,48 @@
       <label><input type="radio" name="mode" value="playlist"> <span data-i18n="scope_playlist">Whole playlist</span></label>
     </fieldset>
 
-    <label for="format" data-i18n="format">Format</label>
-    <select id="format"></select>
+    <div class="row">
+      <div>
+        <label for="format" data-i18n="format">Format</label>
+        <select id="format"></select>
+      </div>
+      <div>
+        <label for="destination" data-i18n="destination">Upload to</label>
+        <select id="destination"></select>
+      </div>
+    </div>
 
-    <fieldset id="clip">
-      <div class="row">
+    <div class="row">
+      <fieldset id="clip" class="row" data-i18n-title="clip_hint">
         <label><span data-i18n="start">Start time</span>
           <input id="start" autocomplete="off" placeholder="0:00"></label>
         <label><span data-i18n="end">End time</span>
           <input id="end" autocomplete="off" data-i18n-placeholder="end_placeholder"></label>
-      </div>
-      <p class="hint" data-i18n="clip_hint">Only this part of the video is kept, for example 1:05 to 2:30.5. Leave empty to keep everything.</p>
-    </fieldset>
-
-    <fieldset id="tweak">
-      <div class="row">
-        <label><span data-i18n="transpose">Transpose (semitones)</span>
+      </fieldset>
+      <fieldset id="tweak" class="row">
+        <label data-i18n-title="transpose_hint"><span data-i18n="transpose">Transpose</span>
           <input id="transpose" type="number" min="-12" max="12" step="1" value="0"></label>
-        <label><span data-i18n="pitch">Fine pitch (cents)</span>
+        <label data-i18n-title="pitch_hint"><span data-i18n="pitch">Fine pitch</span>
           <input id="pitch" type="number" min="-100" max="100" step="1" value="0"></label>
-        <label><span data-i18n="speed">Speed (×)</span>
+        <label data-i18n-title="speed_hint"><span data-i18n="speed">Speed</span>
           <input id="speed" type="number" min="0.5" max="2" step="0.01" value="1"></label>
-      </div>
-      <p class="hint" data-i18n="tweak_hint">Transpose and pitch do not change the speed, and speed does not change the pitch.</p>
-    </fieldset>
+      </fieldset>
+    </div>
 
-    <label for="destination" data-i18n="destination">Upload to</label>
-    <select id="destination"></select>
-
-    <label for="root" data-i18n="root">Root folder</label>
-    <input id="root" list="root-list" autocomplete="off" data-i18n-placeholder="root_placeholder">
-    <datalist id="root-list"></datalist>
-
-    <label for="folder" data-i18n="folder">Folder</label>
     <div class="row">
-      <input id="folder" list="folder-list" autocomplete="off" data-i18n-placeholder="folder_placeholder">
-      <datalist id="folder-list"></datalist>
-      <button type="button" id="create-folder" data-i18n="create_folder">Create folder</button>
+      <div>
+        <label for="root" data-i18n="root">Root folder</label>
+        <input id="root" list="root-list" autocomplete="off" data-i18n-placeholder="root_placeholder">
+        <datalist id="root-list"></datalist>
+      </div>
+      <div class="wide">
+        <label for="folder" data-i18n="folder">Folder</label>
+        <div class="row">
+          <input id="folder" list="folder-list" autocomplete="off" data-i18n-placeholder="folder_placeholder">
+          <datalist id="folder-list"></datalist>
+          <button type="button" id="create-folder" data-i18n="create_folder">Create folder</button>
+        </div>
+      </div>
     </div>
     <p class="hint" id="folder-status" role="status"></p>
 
@@ -87,7 +92,7 @@
     </details>
     <p class="hint" id="info-status" role="status"></p>
 
-    <label class="check"><input id="normalize" type="checkbox" checked> <span data-i18n="normalize">Normalize file name (replace characters that file systems do not allow)</span></label>
+    <label class="check" data-i18n-title="normalize_hint"><input id="normalize" type="checkbox" checked> <span data-i18n="normalize">Normalize file name</span></label>
 
     <button class="primary" id="submit" data-i18n="submit">Download and upload</button>
     <p class="error" id="submit-error" role="alert"></p>
