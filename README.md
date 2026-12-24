@@ -70,6 +70,10 @@ The window opens with the current video filled in. Choose the format, destinatio
 file name, and whether to normalize the file name (always on by default). The format, destination and folders are
 remembered.
 
+Enter a start time, an end time or both to keep only that part of a single video, for example `1:05` to `2:30.5`. The
+whole video is downloaded first. Clipping a video format re-encodes the clip so that it starts exactly where you asked,
+which can take a while on a small server.
+
 Audio formats can also be transposed, fine-tuned in pitch and sped up or slowed down. Pitch and speed are independent:
 changing one keeps the other. The change is applied to the original audio, which is then encoded once to your format.
 This needs an ffmpeg with the `rubberband` filter (`ffmpeg -filters | grep rubberband`); Debian's has it.
@@ -97,7 +101,7 @@ Every request to `/api` needs `Authorization: Bearer <token>`. Errors look like 
 | `GET /api/destinations/<id>/folders?path=` | List the folders in a path |
 | `POST /api/destinations/<id>/folders` | Create a folder: `{"root": "Music", "folder": "2026/New"}` |
 | `GET /api/info?url=&mode=` | Get a video title or the contents of a playlist |
-| `POST /api/filename` | Preview a file name: `{"name": "a:b", "normalize": true}`; also takes `transpose`, `pitch` and `speed` |
+| `POST /api/filename` | Preview a file name: `{"name": "a:b", "normalize": true}`; also takes `start`, `end`, `transpose`, `pitch` and `speed` |
 | `POST /api/jobs` | Create a download job |
 | `GET /api/jobs`, `GET /api/jobs/<id>` | Get job progress |
 | `DELETE /api/jobs/<id>` | Cancel a job |
@@ -122,6 +126,8 @@ curl http://127.0.0.1:8080/api/jobs \
 | `filename` | | File name for a single video, without extension; defaults to the YouTube title |
 | `filenames` | | File names for a playlist: `{"video ID": "file name"}` |
 | `normalize` | | Normalize file names, `true` by default |
+| `start` | | Start of the part to keep: seconds (`65`) or a time (`"1:05"`, `"1:02:03.5"`); single videos only |
+| `end` | | End of the part to keep, in the same formats; until the end of the video by default |
 | `transpose` | | Semitones, whole number from -12 to 12; audio formats only |
 | `pitch` | | Cents (1/100 semitone) on top of `transpose`, whole number from -100 to 100; audio formats only |
 | `speed` | | From 0.5 to 2, rounded to 2 decimals; 1 by default; audio formats only |
@@ -131,6 +137,8 @@ curl http://127.0.0.1:8080/api/jobs \
   are handled (`/` becomes `／`).
 - If the destination already has a file with the same name, ` [video ID]` is added to the new name instead of
   overwriting it. Downloading the same video again does overwrite the earlier copy that has its ID in the name.
+- `start` and `end` refer to the original video, also when `speed` is changed. The file name gets a suffix such as
+  ` [1m5s-2m30.5s]`. An `end` after the end of the video is allowed.
 - `transpose` and `pitch` keep the speed, and `speed` keeps the pitch. They apply to every video of a playlist, and the
   file name gets a suffix such as ` [+2st -15ct 1.25x]`.
 - When some videos of a playlist fail, the others continue and the job ends as `partial`.
@@ -148,4 +156,4 @@ venv/bin/pip install -r requirements-dev.txt
 venv/bin/python -m pytest
 ```
 
-The API tests need rclone and the audio tests need ffmpeg with `rubberband`; they are skipped without them.
+The API tests need rclone and the editing tests need ffmpeg with `rubberband`; they are skipped without them.

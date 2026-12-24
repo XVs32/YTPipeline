@@ -118,7 +118,8 @@ def test_missing_folder_fails_before_download(env):
     {"format": "exe"}, {"format": None}, {"url": "https://example.com"}, {"folder": "../.."},
     {"normalize": "yes"}, {"filenames": {"a": 1}}, {"mode": "x"}, {"mode": "playlist"},
     {"transpose": 13}, {"transpose": 1.5}, {"transpose": True}, {"pitch": "5"}, {"speed": 0},
-    {"format": "mp4", "transpose": 1},
+    {"format": "mp4", "transpose": 1}, {"start": "x"}, {"start": [1]}, {"start": 5, "end": 5},
+    {"url": "https://www.youtube.com/playlist?list=PL123", "start": 5},
 ])
 def test_bad_requests(env, change):
     body = {"url": URL, "format": "mp3", "destination": "nas", **change}
@@ -129,8 +130,8 @@ def test_bad_requests(env, change):
 def test_tweak_converts_the_original_audio(env, monkeypatch):
     client, base, *_ = env
 
-    def convert(source, fmt, tweak, token):
-        assert source.suffix == ".original"   # not converted by yt-dlp first
+    def convert(source, fmt, tweak, clip, token):
+        assert source.suffix == ".original-audio"   # not converted by yt-dlp first
         target = source.with_name(f"out.{fmt}")
         target.write_text(f"{tweak.transpose} {tweak.pitch} {tweak.speed}")
         return target
@@ -146,9 +147,32 @@ def test_tweak_converts_the_original_audio(env, monkeypatch):
     assert (base / "Media/plain.mp3").read_text() == V
 
 
-def test_filename_preview_includes_the_tweak(env):
-    r = env[0].post("/api/filename", headers=AUTH, json={"name": "a:b", "transpose": -1})
-    assert r.json == {"filename": "a_b [-1st]"}
+@pytest.mark.parametrize("fmt,original", [
+    ("mp3", ".original-audio"), ("mp4", ".original-video"),
+])
+def test_clip_cuts_the_original(env, monkeypatch, fmt, original):
+    client, base, *_ = env
+
+    def convert(source, fmt, tweak, clip, token):
+        assert source.suffix == original and not tweak
+        target = source.with_name(f"out.{fmt}")
+        target.write_text(f"{clip.start} {clip.end}")
+        return target
+
+    monkeypatch.setattr("ytpipeline.jobs.convert", convert)
+    job = submit(client, format=fmt, filename="song", start="1:05", end=150.5)
+    assert job["status"] == "done", job
+    assert (job["start"], job["end"]) == (65, 150.5)
+    assert (base / f"Media/song [1m5s-2m30.5s].{fmt}").read_text() == "65.0 150.5"
+
+    # What the UI sends when the fields are empty.
+    submit(client, format=fmt, filename="plain", start="", end="")
+    assert (base / f"Media/plain.{fmt}").read_text() == V
+
+
+def test_filename_preview_includes_the_edits(env):
+    r = env[0].post("/api/filename", headers=AUTH, json={"name": "a:b", "transpose": -1, "end": "0:09"})
+    assert r.json == {"filename": "a_b [0s-9s] [-1st]"}
 
 
 def test_cancel_kills_process(env, monkeypatch):

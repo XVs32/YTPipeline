@@ -9,6 +9,10 @@
   "format": "Format",
   "audio": "Audio",
   "video": "Video",
+  "start": "Start time",
+  "end": "End time",
+  "end_placeholder": "(end of the video)",
+  "clip_hint": "Only this part of the video is kept, for example 1:05 to 2:30.5. Leave empty to keep everything.",
   "transpose": "Transpose (semitones)",
   "pitch": "Fine pitch (cents)",
   "speed": "Speed (×)",
@@ -41,7 +45,7 @@
   "status.queued": "Queued",
   "status.running": "Processing",
   "status.downloading": "Downloading",
-  "status.converting": "Adjusting audio",
+  "status.converting": "Converting",
   "status.uploading": "Uploading",
   "status.done": "Done",
   "status.partial": "Partly done",
@@ -75,5 +79,8 @@
   "error.ytdlp_broken": "yt-dlp does not run: {detail}",
   "error.version_check_failed": "Could not look up the latest yt-dlp version: {detail}",
   "error.no_output": "yt-dlp did not produce a file",
-  "error.rubberband_missing": "This ffmpeg was built without the rubberband filter"
+  "error.rubberband_missing": "This ffmpeg was built without the rubberband filter",
+  "error.bad_time": "Invalid time: {value}. Use a format such as 1:23 or 1:02:03.5",
+  "error.clip_order": "The end time must be after the start time",
+  "error.clip_outside": "The start time is after the end of the video"
 }

@@ -151,6 +151,7 @@ function urlChanged() {
     } catch { /* incomplete input */ }
     $('mode').hidden = !(hasVideo && hasList);
     document.querySelector(`input[name=mode][value=${hasList && !hasVideo ? 'playlist' : 'video'}]`).checked = true;
+    $('start').value = $('end').value = '';   // they belong to the previous video
     loadInfo();
 }
 
@@ -161,6 +162,7 @@ async function loadInfo() {
     $('filename').value = '';
     $('playlist-items').replaceChildren();
     $('single-name').hidden = playlist;
+    $('clip').hidden = playlist;
     $('playlist-names').hidden = true;
     setText($('submit-error'));
     updatePreview();
@@ -192,6 +194,9 @@ async function loadInfo() {
     }
 }
 
+// The server parses the times. A playlist cannot be clipped.
+const clip = () => (mode() === 'playlist' ? {} : { start: $('start').value, end: $('end').value });
+
 // Empty for video formats, which cannot be changed.
 function tweak() {
     if ($('tweak').disabled) return {};
@@ -213,7 +218,7 @@ async function updatePreview() {
     let actual = null;
     if (name) {
         try {
-            const { filename } = await api('/filename', { method: 'POST', body: { name, normalize: $('normalize').checked, ...tweak() } });
+            const { filename } = await api('/filename', { method: 'POST', body: { name, normalize: $('normalize').checked, ...clip(), ...tweak() } });
             if (filename !== name) actual = filename;
         } catch { /* the preview is optional */ }
     }
@@ -271,7 +276,7 @@ async function submitJob(event) {
     const body = {
         url: $('url').value, mode: mode(), format: $('format').value, destination: dest,
         root: $('root').value, folder: $('folder').value, normalize: $('normalize').checked,
-        ...tweak(),
+        ...clip(), ...tweak(),
     };
     if (body.mode === 'playlist') {
         body.filenames = {};
@@ -391,6 +396,7 @@ $('mode').addEventListener('change', loadInfo);
 $('filename').addEventListener('input', debounce(updatePreview, 250));
 $('normalize').addEventListener('change', updatePreview);
 $('format').addEventListener('change', formatChanged);
+$('clip').addEventListener('input', debounce(updatePreview, 250));
 $('tweak').addEventListener('input', debounce(updatePreview, 250));
 $('destination').addEventListener('change', restoreFolders);
 $('root').addEventListener('change', () => loadFolders($('root').value, 'folder-list'));

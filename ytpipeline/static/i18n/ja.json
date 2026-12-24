@@ -9,6 +9,10 @@
   "format": "形式",
   "audio": "音声",
   "video": "動画",
+  "start": "開始時間",
+  "end": "終了時間",
+  "end_placeholder": "（動画の最後まで）",
+  "clip_hint": "動画のこの部分だけを残します（例：1:05 ～ 2:30.5）。空欄ならすべて残します。",
   "transpose": "移調（半音）",
   "pitch": "ピッチ微調整（セント）",
   "speed": "速度（倍）",
@@ -41,7 +45,7 @@
   "status.queued": "待機中",
   "status.running": "処理中",
   "status.downloading": "ダウンロード中",
-  "status.converting": "音声を調整中",
+  "status.converting": "変換中",
   "status.uploading": "アップロード中",
   "status.done": "完了",
   "status.partial": "一部完了",
@@ -75,5 +79,8 @@
   "error.ytdlp_broken": "yt-dlp を実行できません：{detail}",
   "error.version_check_failed": "yt-dlp の最新バージョンを確認できませんでした：{detail}",
   "error.no_output": "yt-dlp がファイルを出力しませんでした",
-  "error.rubberband_missing": "この ffmpeg には rubberband フィルターが含まれていません"
+  "error.rubberband_missing": "この ffmpeg には rubberband フィルターが含まれていません",
+  "error.bad_time": "時間の形式が正しくありません：{value}。1:23 や 1:02:03.5 のように入力してください",
+  "error.clip_order": "終了時間は開始時間より後にしてください",
+  "error.clip_outside": "開始時間が動画の長さを超えています"
 }

@@ -3,7 +3,7 @@ import hmac
 from flask import Blueprint, current_app, jsonify, request
 from werkzeug.exceptions import HTTPException
 
-from .audio import Tweak
+from .edits import Clip, Tweak, parse_time
 from .errors import BadRequest, PipelineError
 from .jobs import Job
 from .names import clean_folder, join_folder, make_stem
@@ -82,6 +82,15 @@ class Body:
         return Tweak(self.number("transpose", int, 0), self.number("pitch", int, 0),
                      self.number("speed", float, 1.0))
 
+    def clip(self):
+        return Clip(parse_time(self._time("start")) or 0.0, parse_time(self._time("end")))
+
+    def _time(self, key):
+        value = self._data.get(key)
+        if value is not None and not isinstance(value, (str, int, float)):
+            raise BadRequest(f"{key} must be a number of seconds or a time such as 1:23")
+        return value
+
     def require(self, key, kind):
         value = self.get(key, kind)
         if value is None or value == "":
@@ -146,7 +155,7 @@ def info():
 def preview_filename():
     body = Body()
     return {"filename": make_stem(body.require("name", str), body.get("normalize", bool, True),
-                                  body.tweak().suffix)}
+                                  body.clip().suffix + body.tweak().suffix)}
 
 
 @api.post("/jobs")
@@ -159,6 +168,9 @@ def create_job():
     tweak = body.tweak()
     if tweak and fmt not in AUDIO_FORMATS:
         raise BadRequest("transpose, pitch and speed only work with audio formats")
+    clip = body.clip()
+    if clip and is_playlist:
+        raise BadRequest("start and end only work with a single video")
     dest = _ext("storage").destination(body.require("destination", str))
     filenames = body.get("filenames", dict, {})
     if not all(isinstance(v, str) for v in filenames.values()):
@@ -174,6 +186,7 @@ def create_job():
         folder=join_folder(body.get("root", str, dest.default_root), body.get("folder", str, "")),
         normalize=body.get("normalize", bool, True),
         tweak=tweak,
+        clip=clip,
         filename=body.get("filename", str),
         filenames=filenames,
     ))
