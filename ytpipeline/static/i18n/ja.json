@@ -9,6 +9,10 @@
   "format": "形式",
   "audio": "音声",
   "video": "動画",
+  "transpose": "移調（半音）",
+  "pitch": "ピッチ微調整（セント）",
+  "speed": "速度（倍）",
+  "tweak_hint": "移調とピッチを変えても速度は変わらず、速度を変えてもピッチは変わりません。",
   "destination": "アップロード先",
   "root": "ルートフォルダ",
   "root_placeholder": "（アップロード先の最上位）",
@@ -37,6 +41,7 @@
   "status.queued": "待機中",
   "status.running": "処理中",
   "status.downloading": "ダウンロード中",
+  "status.converting": "音声を調整中",
   "status.uploading": "アップロード中",
   "status.done": "完了",
   "status.partial": "一部完了",
@@ -69,5 +74,6 @@
   "error.update_failed": "更新に失敗しました：{detail}",
   "error.ytdlp_broken": "yt-dlp を実行できません：{detail}",
   "error.version_check_failed": "yt-dlp の最新バージョンを確認できませんでした：{detail}",
-  "error.no_output": "yt-dlp がファイルを出力しませんでした"
+  "error.no_output": "yt-dlp がファイルを出力しませんでした",
+  "error.rubberband_missing": "この ffmpeg には rubberband フィルターが含まれていません"
 }

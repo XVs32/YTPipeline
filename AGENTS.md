@@ -20,8 +20,9 @@ venv/bin/python app.py                                # needs config.toml, see R
 
 - Tests in `tests/test_api.py` are **skipped without rclone**. Check the summary: a green run with skips has not
   tested the API, jobs or uploads. Say so when reporting results.
-- Tests need no network or ffmpeg: `FakeYtDlp` replaces yt-dlp, and rclone writes to a temporary local folder.
-  Real downloads and conversion (`format_args`, `_to_adts`) are therefore not covered.
+- `tests/test_audio.py` is skipped without an ffmpeg that has the `rubberband` filter. The other tests need no ffmpeg.
+- Tests need no network: `FakeYtDlp` replaces yt-dlp, and rclone writes to a temporary local folder.
+  Real downloads and yt-dlp's conversion (`format_args`, `_to_adts`) are therefore not covered.
 - There is no linter, formatter, CI or JavaScript test runner. Check UI changes in a browser.
 
 ## Layout
@@ -33,6 +34,7 @@ venv/bin/python app.py                                # needs config.toml, see R
 | `ytpipeline/api.py` | Routes, token check, body validation (`Body`), error responses |
 | `ytpipeline/jobs.py` | In-memory job queue and worker threads; the download → upload flow |
 | `ytpipeline/ytdlp.py` | yt-dlp arguments, formats, version check and update |
+| `ytpipeline/audio.py` | Transpose, pitch and speed (`Tweak`) and the ffmpeg pass that applies them |
 | `ytpipeline/storage.py` | All rclone calls |
 | `ytpipeline/process.py` | `run()`: subprocesses with timeout and cancellation |
 | `ytpipeline/names.py` | File name normalization and folder path checks |
@@ -61,6 +63,7 @@ venv/bin/python app.py                                # needs config.toml, see R
 **Behavior to preserve**
 - Never overwrite an unrelated file at the destination (`unique_filename`).
 - One failed video does not stop a playlist; the job ends as `partial`.
+- Changing the pitch keeps the speed and the other way round. Tweaks run on the original audio, encoded only once.
 - Normalizing keeps Chinese, Japanese and Korean characters.
 
 **Errors and translations**
@@ -74,7 +77,7 @@ venv/bin/python app.py                                # needs config.toml, see R
 
 ## Changes that touch several files
 
-- **Format:** `AUDIO_FORMATS` or `VIDEO_FORMATS` in `ytdlp.py`, and the README. The UI reads formats from the API.
+- **Format:** `AUDIO_FORMATS` or `VIDEO_FORMATS` in `ytdlp.py`, `_ENCODERS` in `audio.py` for audio, and the README. The UI reads formats from the API.
 - **Language:** a new `static/i18n/<lang>.json`, the `<select>` in `index.html`, `LANGUAGES` in `client.js`
   (and `detectLanguage` if the browser tag differs), the set in `tests/test_i18n.py`, and the messages in
   `client/enhancer-script.js`.

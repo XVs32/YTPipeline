@@ -39,6 +39,18 @@
     <label for="format" data-i18n="format">Format</label>
     <select id="format"></select>
 
+    <fieldset id="tweak">
+      <div class="row">
+        <label><span data-i18n="transpose">Transpose (semitones)</span>
+          <input id="transpose" type="number" min="-12" max="12" step="1" value="0"></label>
+        <label><span data-i18n="pitch">Fine pitch (cents)</span>
+          <input id="pitch" type="number" min="-100" max="100" step="1" value="0"></label>
+        <label><span data-i18n="speed">Speed (×)</span>
+          <input id="speed" type="number" min="0.5" max="2" step="0.01" value="1"></label>
+      </div>
+      <p class="hint" data-i18n="tweak_hint">Transpose and pitch do not change the speed, and speed does not change the pitch.</p>
+    </fieldset>
+
     <label for="destination" data-i18n="destination">Upload to</label>
     <select id="destination"></select>
 
